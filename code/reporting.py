@@ -1,4 +1,5 @@
 """Write the reproducible narrative summary from generated model tables."""
+# Provenance: drafted/refactored with ChatGPT (OpenAI) assistance. Task: isolate narrative report creation from the main analysis pipeline using the project's existing result tables.
 from pathlib import Path
 import pandas as pd
 
