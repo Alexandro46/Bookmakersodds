@@ -12,4 +12,4 @@ For an Overleaf build, upload:
 
 Set `main.tex` as the main document and compile with BibTeX. The final PDF should be saved in the repository root as `paper.pdf`, as required by the course instructions.
 
-The generated LaTeX tables are excluded from Git because they are reproducible outputs. The generator is `code/05_paper_tables.py`; do not edit the generated table values manually.
+The generated LaTeX tables are excluded from Git because they are reproducible outputs. The generator is `code/paper_tables.py`; do not edit the generated table values manually.
