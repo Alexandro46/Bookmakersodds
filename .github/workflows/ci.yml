@@ -26,27 +26,61 @@ jobs:
 
       - name: Compile Python scripts
         run: |
-          python -m compileall -q code analyze_data.py download_data.py
+          python -m compileall -q code analyze_data.py download_data.py robust_analysis.py
 
-      - name: Check package imports and notebook code cells
+      - name: Import modules and run numerical smoke tests
         run: |
           python - <<'PY'
-          import json
-          from pathlib import Path
-
+          import numpy as np
+          import pandas as pd
           import matplotlib
-          import numpy
-          import pandas
           import scipy
           import sklearn
           from sklearn.ensemble import HistGradientBoostingClassifier
 
-          print("NumPy:", numpy.__version__)
-          print("Pandas:", pandas.__version__)
+          from data_processing import (
+              additive_probabilities,
+              power_probabilities,
+              shin_probabilities,
+          )
+          from metrics import fit_calibration_slope
+          from model_features import add_pre_match_form
+          from figures import save_reliability_plot
+          from reporting import write_analysis_report
+
+          HistGradientBoostingClassifier()
+          q = np.array([[1 / 2.1, 1 / 3.4, 1 / 4.2], [1 / 1.8, 1 / 3.5, 1 / 5.0]])
+          for method in (additive_probabilities,):
+              p = method(q)
+              assert np.all(np.isfinite(p))
+              assert np.all(p >= 0)
+              assert np.allclose(p.sum(axis=1), 1.0)
+
+          for method in (power_probabilities, shin_probabilities):
+              p = np.vstack([method(row) for row in q])
+              assert np.all(np.isfinite(p))
+              assert np.all(p >= 0)
+              assert np.allclose(p.sum(axis=1), 1.0)
+
+          alpha, slope = fit_calibration_slope(
+              np.array([0.2, 0.8, 0.4, 0.6]),
+              np.array([0, 1, 0, 1]),
+          )
+          assert np.isfinite(alpha) and np.isfinite(slope)
+
+          print("NumPy:", np.__version__)
+          print("Pandas:", pd.__version__)
           print("SciPy:", scipy.__version__)
           print("Scikit-learn:", sklearn.__version__)
           print("Matplotlib:", matplotlib.__version__)
-          HistGradientBoostingClassifier()
+          print("Modular imports and numerical smoke tests passed.")
+          PY
+
+      - name: Check notebook JSON and code-cell syntax
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
 
           for notebook_path in sorted(Path("code").glob("*.ipynb")):
               notebook = json.loads(notebook_path.read_text(encoding="utf-8"))
