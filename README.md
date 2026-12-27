@@ -70,6 +70,8 @@ python code/01_get_data.py
 
 The downloader obtains six seasons (2019/20–2024/25) for the first and second divisions in England, Germany, Italy, Spain and France. It saves the source CSVs under `data/football_data/raw/<season>/` and creates a `manifest.json` containing source URLs and download statuses. Existing files are skipped unless `--overwrite` is used.
 
+The additive margin-removal method floors rare negative longshot probabilities at `1e-12` and renormalises each row so that the resulting values remain valid probabilities.
+
 ### 3. Clean and prepare data
 
 Open `code/02_clean.ipynb` and run all cells from a freshly started kernel. It applies the data-loading filters, constructs the analysis sample and calculates proportional, additive, power and Shin implied probabilities. It saves:
