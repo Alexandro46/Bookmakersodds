@@ -187,7 +187,7 @@ def holm(p) -> np.ndarray:
 
 def calibration_and_tier_tests(clean: pd.DataFrame, P: dict, reps: int, seed: int):
     rng = np.random.default_rng(seed)
-    actual = np.eye(3)[[ad.OUTCOMES.index(v) for v in clean.result]]
+    actual = np.eye(3)[[OUTCOMES.index(v) for v in clean.result]]
     label_fn = {"match": lambda g: np.arange(len(g)).astype(str),
                 "league_season": lambda g: (g.code + "_" + g.season).to_numpy(),
                 "season": lambda g: g.season.to_numpy()}
@@ -285,11 +285,11 @@ def paired_model_tests(raw: pd.DataFrame, clean: pd.DataFrame, P_prop: np.ndarra
     feats = {"odds": ["odds_logit_HD", "odds_logit_DA"],
              "odds+form": ["odds_logit_HD", "odds_logit_DA"] + FORM_COLS}
 
-    seasons = [ad.season_label(s) for s in ad.SEASONS]
+    seasons = [season_label(s) for s in SEASONS]
     per_season, store = [], {}
     for ti in range(2, len(seasons)):
         train, test = top[top.season.isin(seasons[:ti])], top[top.season == seasons[ti]]
-        y_idx = np.array([ad.OUTCOMES.index(v) for v in test.result])
+        y_idx = np.array([OUTCOMES.index(v) for v in test.result])
         ix = np.arange(len(test))
         market = -np.log(np.clip(test[["pH", "pD", "pA"]].to_numpy()[ix, y_idx], 1e-15, 1))
         weeks = test.date.dt.strftime("%G-%V").to_numpy()
@@ -299,7 +299,7 @@ def paired_model_tests(raw: pd.DataFrame, clean: pd.DataFrame, P_prop: np.ndarra
                 model.fit(train[feats[fset]], train.result)
             pr = model.predict_proba(test[feats[fset]])
             cls = list(model[-1].classes_)
-            pr = pr[:, [cls.index(c) for c in ad.OUTCOMES]]
+            pr = pr[:, [cls.index(c) for c in OUTCOMES]]
             loss = -np.log(np.clip(pr[ix, y_idx], 1e-15, 1))
             diff = loss - market  # positive = model WORSE than bookmaker on the same matches
             blocks = _blocks_to_index(weeks)
