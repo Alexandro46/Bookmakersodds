@@ -3,6 +3,7 @@ data/football_data/raw/
 outputs/
 figures/*
 !figures/.gitkeep
+!figures/calibration_curves.png
 
 # Python environments, bytecode and notebook checkpoints
 .venv/
