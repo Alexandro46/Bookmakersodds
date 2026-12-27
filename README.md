@@ -2,39 +2,45 @@
 
 **HEC Lausanne · Advanced Data Analytics · Autumn 2026**
 
-This repository contains the reproducible workflow for the research project on bookmaker probability calibration, favourite–longshot bias, cross-league differences and whether historical team-form features improve forecasts.
+This individual research project studies bookmaker probability calibration, favourite–longshot bias, cross-league differences and whether pre-match team-form features improve football outcome forecasts.
 
-## Project structure
+## Repository structure
 
 ```text
 Bookmakersodds/
 ├── README.md
+├── paper.pdf                       # required research paper (add final PDF)
 ├── requirements.txt
+├── recording.mp4                   # required ~15-minute presentation (or link)
 ├── code/
-│   ├── 01_get_data.py
-│   ├── 02_clean.ipynb
-│   ├── 03_model.py
-│   ├── 03_model.ipynb
-│   ├── 04_figures.ipynb
-│   └── helpers.py
+│   ├── 01_get_data.py              # stage 1: download raw data
+│   ├── 02_clean.ipynb              # stage 2: clean and prepare data
+│   ├── 03_model.ipynb              # stage 3: estimate/evaluate models
+│   ├── 03_model.py                 # stage 3 command-line entry point
+│   ├── 04_figures.ipynb            # stage 4: produce figures
+│   ├── 04_figures.py               # stage 4 command-line entry point
+│   ├── data_processing.py          # shared data loading and probability methods
+│   ├── metrics.py                  # calibration metrics and bootstrap inference
+│   ├── model_features.py           # pre-match features and predictive models
+│   ├── figures.py                  # plotting functions
+│   ├── reporting.py                # generated research report
+│   └── helpers.py                  # shared project path helpers
 ├── data/
-│   └── football_data/raw/   # downloaded at runtime; not committed
-├── figures/                 # generated figures
-├── outputs/                 # generated tables and reports; not committed
-├── download_data.py         # original root-level entry point, retained
-├── analyze_data.py          # original root-level analysis, retained
-└── robust_analysis          # original robustness add-on, retained
+│   └── football_data/raw/          # downloaded at runtime; not committed
+├── figures/                        # generated figures
+├── outputs/                        # generated tables and reports; not committed
+├── analyze_data.py                 # backwards-compatible entry point
+├── download_data.py                # backwards-compatible entry point
+└── robust_analysis.py              # supplementary robustness analysis
 ```
 
-The root-level scripts are retained as compatibility entry points. The numbered workflow under `code/` is the recommended route for a fresh reproduction.
+Each notebook covers one stage and is intended to run top-to-bottom in a fresh kernel. Shared calculations are implemented in Python modules and imported by the stage entry points.
 
 ## Reproduce the analysis
 
-Run commands from the repository root unless a step explicitly says to open a notebook.
+Use Python 3.12. Run command-line commands from the repository root.
 
-### 1. Create an environment and install packages
-
-Python 3.11 or 3.12 is recommended for a clean reproduction environment.
+### 1. Install the environment
 
 ```bash
 git clone https://github.com/Alexandro46/Bookmakersodds.git
@@ -47,75 +53,82 @@ Activate the environment:
 - Windows PowerShell: `.venv\\Scripts\\Activate.ps1`
 - macOS/Linux: `source .venv/bin/activate`
 
-Then install the dependencies:
+Install the packages:
 
 ```bash
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-### 2. Download the raw match data
+In Nuvolos, use the provided Python 3.12 Jupyter kernel and install `requirements.txt` in the associated environment if the packages are not already available.
+
+### 2. Obtain the raw data
 
 ```bash
 python code/01_get_data.py
 ```
 
-The downloader retrieves Football-Data.co.uk CSV files for the 2019/20–2024/25 seasons, covering the first and second divisions in England, Germany, Italy, Spain and France. Original source CSVs are saved under `data/football_data/raw/<season>/`. A `manifest.json` records source URLs and each file's download status. Existing files are skipped unless `--overwrite` is supplied.
+The downloader obtains six seasons (2019/20–2024/25) for the first and second divisions in England, Germany, Italy, Spain and France. It saves the source CSVs under `data/football_data/raw/<season>/` and creates a `manifest.json` containing source URLs and download statuses. Existing files are skipped unless `--overwrite` is used.
 
-### 3. Clean and inspect the data
+### 3. Clean and prepare data
 
-Open `code/02_clean.ipynb` in JupyterLab and run its cell(s).
+Open `code/02_clean.ipynb` and run all cells from a freshly started kernel. It applies the data-loading filters, constructs the analysis sample and calculates proportional, additive, power and Shin implied probabilities. It saves:
 
-The notebook calls the repository's existing `load_matches` routine and saves:
+- `outputs/cleaned_matches.csv`
+- `outputs/data_quality_by_season.csv`
 
-- `outputs/cleaned_matches.csv`: the prepared match-level dataset, including implied probabilities and analysis fields.
-- `outputs/data_quality_by_season.csv`: source coverage and data-quality counts.
+### 4. Estimate models and evaluate calibration
 
-The cleaning notebook reuses the same filters and probability calculations as the original analysis; it does not introduce a new modelling specification.
+Open `code/03_model.ipynb` and run all cells. The notebook runs `code/03_model.py`, which imports the shared modules and writes the calibration tables, bootstrap results, margin-method comparison, time-ordered model comparison and `outputs/analysis_report.md`.
 
-### 4. Run the models and statistical analysis
+The model runner reuses `outputs/cleaned_matches.csv` from stage 3. Use `python code/03_model.py --rebuild-data` to rebuild it from the raw CSV files.
 
-Open `code/03_model.ipynb` and run it, or execute the script directly:
+### 5. Produce figures
+
+Open `code/04_figures.ipynb` and run all cells. It calls `code/04_figures.py`, which reads the saved calibration-bin table, generates `figures/calibration_curves.png` and displays it in the notebook.
+
+### Optional: robustness extension
+
+The additional analysis can be run from the repository root with:
 
 ```bash
-python code/03_model.py
+python robust_analysis.py --input-dir data/football_data/raw --output-dir outputs --reps 200
 ```
 
-The script uses the prepared dataset created in stage 3 when it is available. If it is missing, the script rebuilds it from the raw CSVs. Use `--rebuild-data` to force a fresh reload:
+Use a larger `--reps` value for the final reported robustness analysis. Its outputs are supplementary to the primary four-stage pipeline.
 
-```bash
-python code/03_model.py --rebuild-data
-```
+## Data source, attribution and permitted use
 
-The original analysis calculations are preserved. The workflow reports log loss and multiclass Brier scores, calibration curves and bins, favourite/longshot gaps, bootstrap confidence intervals, alternative bookmaker-margin removal methods and time-ordered model comparisons.
+The data are obtained from [Football-Data.co.uk](https://www.football-data.co.uk/downloadm.php). The raw CSVs are not redistributed in this repository; the downloader and instructions are provided so the reader can obtain the source files.
 
-Generated tables and the analysis report are written to `outputs/`.
+Football-Data's [Fair Data Usage policy](https://football-data.co.uk/contact.php) states that its free files are intended for private individuals' personal betting and/or academic research only, and permits manual download or light automated download no more than twice per week. It excludes commercial and AI data-training uses. This repository uses the data for academic research; do not use the downloader for frequent polling, commercial purposes or model-training datasets unrelated to this research. The site also notes that the data are supplied for league-match prediction and that accuracy is not guaranteed. See the source's data page and notes for variable definitions and acknowledgements.
 
-### 5. Generate and inspect figures
+## Runtime and computing resources
 
-Open `code/04_figures.ipynb` and run it after stage 4. It copies the generated calibration plot to `figures/calibration_curves.png` and displays it in the notebook.
+Approximate runtime on a standard Nuvolos CPU session: **about 5–20 minutes** for one complete run, excluding time spent resolving source availability or installing packages. The downloader's runtime depends on network access and the source server. The bootstrap calculations and model comparisons are CPU-based. **No GPU, paid API, external database or other paid computing resource is required.** These are planning estimates; record the actual runtime observed on the final Nuvolos run.
 
-## Data source and storage
-
-Raw match data comes from [Football-Data.co.uk](https://www.football-data.co.uk/downloadm.php). The raw CSVs are generated inputs and are not committed to Git. Run stage 2 to download them again. The downloader preserves source files unchanged and writes a manifest.
-
-Generated datasets, analysis outputs and figures are not required to clone the code. They are recreated by following the numbered workflow.
-
-## Main outputs
+## Generated outputs
 
 - `outputs/cleaned_matches.csv`: prepared match-level data.
-- `outputs/data_quality_by_season.csv`: data coverage and exclusions.
-- `outputs/calibration_by_league.csv` and `calibration_by_league_season.csv`: probability metrics.
-- `outputs/reliability_bins_by_league.csv` and `figures/calibration_curves.png`: calibration bins and plot.
-- `outputs/favorite_longshot_bias.csv` and `calibration_slope_regression.csv`: favourite/longshot gaps and calibration-slope estimates.
-- `outputs/margin_method_comparison.csv`: sensitivity to alternative margin-removal methods.
-- `outputs/time_ordered_model_comparison.csv`: out-of-sample results by test season and model.
+- `outputs/data_quality_by_season.csv`: source coverage and exclusions.
+- `outputs/calibration_by_league.csv` and `calibration_by_league_season.csv`: calibration/probability metrics.
+- `outputs/reliability_bins_by_league.csv`: calibration-bin data.
+- `outputs/favorite_longshot_bias.csv` and `calibration_slope_regression.csv`: favourite/longshot gaps and calibration slopes.
+- `outputs/margin_method_comparison.csv`: sensitivity to margin-removal method.
+- `outputs/time_ordered_model_comparison.csv`: out-of-sample metrics by test season and model.
 - `outputs/analysis_report.md`: generated narrative summary.
+- `figures/calibration_curves.png`: calibration figure.
 
-## Paper and recording
+All tables and figures used in the paper must be regenerated from these scripts/notebooks. Do not rely on an output that cannot be reproduced from the committed code and documented data source.
 
-The current repository tree does not contain `paper.pdf` or `recording.mp4`. Add those files in the repository (or add stable links here) before treating them as included project deliverables. Large video files are better shared through a stable external link or Git LFS rather than an ordinary Git commit.
+## Paper and presentation
 
-## Reproducibility note
+Add the final SIAM-style research paper as `paper.pdf`. Add the approximately 15-minute project recording as `recording.mp4`, or replace the filename with a stable accessible recording link if the file is too large for GitHub. Include the required appendix listing every generative AI tool and code assistant used and what each was used for.
 
-The code and workflow structure have been organised while retaining the original top-level scripts and analysis procedures. The end-to-end numerical results still need to be rerun on a clean environment with all source CSVs available; the notebooks are provided as reproducible entry points, not as evidence that a clean-machine run has already passed.
+## Attribution and authorship
+
+Published Python packages are dependencies, not copied project code. Identify the origin of any other reused code in comments where it appears and in the paper appendix. Code drafted or refactored with generative AI assistance must be declared in that appendix, including the tool and the task it assisted with. The student remains responsible for understanding, checking and defending all submitted code and results.
+
+## Reproducibility status
+
+The repository has a GitHub Actions smoke workflow that checks Python imports, script compilation and notebook-cell syntax. These checks do **not** substitute for running all stages end-to-end on Nuvolos with the full source data. The final submission should be made only after the clean-kernel run is complete and the paper's tables and figures have been compared with the regenerated outputs.
