@@ -1,4 +1,5 @@
 """Shared project paths and filesystem helpers."""
+# Provenance: drafted with ChatGPT (OpenAI) assistance. Task: provide portable project-root discovery and directory helpers for the staged notebooks.
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]

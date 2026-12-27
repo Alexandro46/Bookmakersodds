@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Provenance: moved from the repository's pre-existing extensionless robustness script.
+# ChatGPT (OpenAI) assisted with the filename and import-path adaptation only.
+# The project author must verify the origin/licence of the underlying analysis code.
 """Robustness add-on for analyze_data.py.
 
 Addresses five review points:
@@ -29,6 +32,9 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.tree import DecisionTreeClassifier
 
+ROOT = Path(__file__).resolve().parent
+import sys
+sys.path.insert(0, str(ROOT / "code"))
 import analyze_data as ad
 
 METHODS = ["proportional", "additive", "power", "shin"]
