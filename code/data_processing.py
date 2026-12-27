@@ -82,7 +82,16 @@ def load_matches(input_dir: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
     return data, pd.DataFrame(audit)
 
 def additive_probabilities(q: np.ndarray) -> np.ndarray:
-    return q - (q.sum(axis=1, keepdims=True) - 1.0) / q.shape[1]
+    """Remove the overround additively, flooring rare negative values at 1e-12.
+
+    The raw additive formula can yield negative implied probabilities for
+    extreme longshots. Flooring and row-wise renormalisation keep the result
+    on the probability simplex; this convention is also used in the robustness
+    implementation.
+    """
+    p = q - (q.sum(axis=1, keepdims=True) - 1.0) / q.shape[1]
+    p = np.clip(p, 1e-12, None)
+    return p / p.sum(axis=1, keepdims=True)
 
 def power_probabilities(q: np.ndarray) -> np.ndarray:
     from scipy.optimize import brentq
