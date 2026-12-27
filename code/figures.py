@@ -4,6 +4,8 @@ from pathlib import Path
 import pandas as pd
 import matplotlib.pyplot as plt
 
+from data_processing import OUTCOMES
+
 def save_reliability_plot(bins: pd.DataFrame, output_path: Path) -> None:
     import matplotlib.pyplot as plt
     top = bins[bins.tier == "top"]
