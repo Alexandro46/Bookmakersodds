@@ -1,4 +1,6 @@
 """Presentation figures generated from saved analysis tables."""
+from pathlib import Path
+import pandas as pd
 import matplotlib.pyplot as plt
 
 def save_reliability_plot(bins: pd.DataFrame, output_path: Path) -> None:
