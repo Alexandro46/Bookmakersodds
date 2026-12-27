@@ -58,6 +58,10 @@ jobs:
               assert np.all(np.isfinite(p))
               assert np.all(p >= 0)
               assert np.allclose(p.sum(axis=1), 1.0)
+              # Extreme longshot odds can make the raw additive formula negative.
+              extreme = method(np.array([[1 / 1.01, 1 / 50.0, 1 / 1000.0]]))
+              assert np.all(extreme >= 0)
+              assert np.allclose(extreme.sum(axis=1), 1.0)
 
           for method in (power_probabilities, shin_probabilities):
               p = np.vstack([method(row) for row in q])
