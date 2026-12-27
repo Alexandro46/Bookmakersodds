@@ -31,6 +31,9 @@ jobs:
       - name: Import modules and run numerical smoke tests
         run: |
           python - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, str(Path('code').resolve()))
           import numpy as np
           import pandas as pd
           import matplotlib
