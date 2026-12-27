@@ -33,6 +33,7 @@ jobs:
         run: |
           python - <<'PY'
           import sys
+          import tempfile
           from pathlib import Path
           sys.path.insert(0, str(Path('code').resolve()))
           import numpy as np
@@ -75,6 +76,25 @@ jobs:
               np.array([0, 1, 0, 1]),
           )
           assert np.isfinite(alpha) and np.isfinite(slope)
+
+          # Exercise the plotting function, not just its import.
+          leagues = ["Premier League", "Bundesliga", "Serie A", "La Liga", "Ligue 1"]
+          bins = pd.DataFrame([
+              {
+                  "tier": "top",
+                  "league": league,
+                  "outcome": outcome,
+                  "probability_decile": 1,
+                  "mean_implied_pct": 20.0,
+                  "observed_frequency_pct": 18.0,
+              }
+              for league in leagues
+              for outcome in ("H", "D", "A")
+          ])
+          with tempfile.TemporaryDirectory() as tmp:
+              figure_path = Path(tmp) / "calibration.png"
+              save_reliability_plot(bins, figure_path)
+              assert figure_path.is_file() and figure_path.stat().st_size > 0
 
           print("NumPy:", np.__version__)
           print("Pandas:", pd.__version__)
