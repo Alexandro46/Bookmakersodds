@@ -1,5 +1,5 @@
 """Source-data loading, validation and bookmaker margin removal.
-# Provenance: extracted/refactored from the repository's original analysis script with ChatGPT (OpenAI) assistance. Task: separate raw-data loading, validation and bookmaker margin-removal functions into a reusable module. The project author must verify the origin of the original analysis logic.
+# Provenance: the original data-processing and margin-removal logic was written by the project author. ChatGPT (OpenAI) assisted with extracting it into this reusable module and reviewing the refactor.
 
 This module is shared by the cleaning and analysis stages.
 """
