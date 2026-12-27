@@ -1,4 +1,5 @@
 """Presentation figures generated from saved analysis tables."""
+# Provenance: refactored from the repository's original analysis script with ChatGPT (OpenAI) assistance. Task: move the calibration plot into a dedicated figure-generation module.
 from pathlib import Path
 import pandas as pd
 import matplotlib.pyplot as plt
