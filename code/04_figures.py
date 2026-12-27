@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Provenance: drafted with ChatGPT (OpenAI) assistance. Task: create a separate command-line stage that makes the calibration figure from the saved model-stage table.
 """Generate repository figures from the saved analysis tables."""
 from __future__ import annotations
 import argparse
