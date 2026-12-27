@@ -1,3 +1,4 @@
+# Provenance: workflow drafted with ChatGPT (OpenAI) assistance to smoke-test repository imports, probability methods, Python scripts and notebooks.
 name: Repository smoke checks
 
 on:
