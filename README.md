@@ -21,7 +21,7 @@ Run the stages in order:
 1. `python code/01_get_data.py` — download the 60 Football-Data.co.uk CSV files for seasons 2019/20–2024/25 and both divisions in England, France, Germany, Italy and Spain.
 2. Run all cells in `code/02_clean.ipynb` — validate and clean the matches, calculate the four margin-adjusted probability sets, and save the prepared dataset and data-quality audit.
 3. Run all cells in `code/03_model.ipynb` — calculate the calibration and predictive results, run the supplementary tier and paired-model bootstrap checks, and generate the LaTeX table files in `paper/generated/` from the saved CSV results.
-4. Run all cells in `code/04_figures.ipynb` — generate the reliability diagram in `figures/calibration_curves.png`.
+4. Run all cells in `code/04_figures.ipynb` — generate `figures/calibration_curves.png`. Keep this figure in Git because it appears in the paper.
 
 Each notebook is a separate stage and is designed to run top-to-bottom in a fresh kernel. Shared calculations are kept in the Python modules under `code/`. The supplementary bootstrap analysis is implemented in `code/robustness.py` and is called by the model-stage notebook. The paper tables are exported from the pipeline's CSV outputs by the shared helper `code/paper_tables.py`, which is called automatically by `code/03_model.py`; the LaTeX source includes those generated files rather than maintaining a second, manually typed set of numbers.
 
@@ -33,7 +33,7 @@ Install the pinned dependencies with `python -m pip install -r requirements.txt`
 
 ## Repository outputs and submission files
 
-The pipeline writes intermediate datasets and result tables to `outputs/`, generated LaTeX tables to `paper/generated/`, and the calibration plot to `figures/`. These generated files are excluded from Git; rerun the documented stages to recreate them.
+The pipeline writes intermediate datasets and result tables to `outputs/` and generated LaTeX tables to `paper/generated/`; these reproducible intermediate files are excluded from Git. The calibration plot `figures/calibration_curves.png`, which is included in the paper, should be committed.
 
 The repository submission must also contain:
 - `paper.pdf` — the SIAM-style research paper.
