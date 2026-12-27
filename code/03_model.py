@@ -21,6 +21,7 @@ from metrics import (
 )
 from model_features import run_model_comparison
 from reporting import write_analysis_report
+from paper_tables import generate_paper_tables
 
 
 def main() -> None:
@@ -74,6 +75,9 @@ def main() -> None:
         data, overall, bias, slopes, margins, models,
         args.output_dir / "analysis_report.md",
     )
+
+    # Export manuscript tables from the same CSV outputs used by the paper.
+    generate_paper_tables(args.output_dir, ROOT / "paper" / "generated")
 
     print(f"Matches retained: {len(data):,}")
     print(f"Outputs written to: {args.output_dir.resolve()}")
