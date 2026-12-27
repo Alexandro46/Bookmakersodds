@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Provenance: drafted with ChatGPT (OpenAI) assistance. Task: replace a duplicated legacy analysis script with a backwards-compatible wrapper that delegates to the modular pipeline.
 """Backward-compatible entry point for the modular Bookmakersodds pipeline."""
 from pathlib import Path
 import runpy
