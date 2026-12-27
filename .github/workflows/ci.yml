@@ -38,7 +38,7 @@ jobs:
           import pandas as pd
 
           spec = importlib.util.spec_from_file_location(
-              "paper_tables", "code/05_paper_tables.py"
+              "paper_tables", "code/paper_tables.py"
           )
           module = importlib.util.module_from_spec(spec)
           spec.loader.exec_module(module)
