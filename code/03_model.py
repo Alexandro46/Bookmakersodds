@@ -464,11 +464,30 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input-dir", type=Path, default=ROOT / "data/football_data/raw")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "outputs")
+    parser.add_argument(
+        "--rebuild-data",
+        action="store_true",
+        help="ignore the cached cleaned dataset and reload the raw CSV files",
+    )
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
-    data, audit = load_matches(args.input_dir)
-    audit.to_csv(args.output_dir / "data_quality_by_season.csv", index=False)
+    cleaned_path = args.output_dir / "cleaned_matches.csv"
+    audit_path = args.output_dir / "data_quality_by_season.csv"
+    if not args.rebuild_data and cleaned_path.exists() and audit_path.exists():
+        print(f"Loading prepared data from {cleaned_path}")
+        data = pd.read_csv(
+            cleaned_path,
+            parse_dates=["date"],
+            dtype={"season_code": "string", "code": "string"},
+        )
+        audit = pd.read_csv(audit_path, dtype={"code": "string"})
+    else:
+        print(f"Preparing data from raw files in {args.input_dir}")
+        data, audit = load_matches(args.input_dir)
+        data.to_csv(cleaned_path, index=False)
+
+    audit.to_csv(audit_path, index=False)
     metrics = grouped_metrics(data, ["tier", "country", "league", "season"])
     metrics.to_csv(args.output_dir / "calibration_by_league_season.csv", index=False)
     overall = grouped_metrics(data, ["tier", "country", "league"])
