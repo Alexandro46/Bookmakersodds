@@ -1,4 +1,11 @@
+# Downloaded source data and generated analysis artefacts
 data/football_data/raw/
 outputs/
-__pycache__/
+figures/*
+!figures/.gitkeep
+
+# Python environments and cache
 .venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
