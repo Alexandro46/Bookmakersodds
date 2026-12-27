@@ -153,7 +153,9 @@ def generate_model_table(outputs: Path, destination: Path) -> None:
         if model not in means.index:
             raise ValueError(f"Model {model!r} is missing from {filename}.")
         item = means.loc[model]
-        rows.append(f"{model} & {item.log_loss:.4f} & {item.brier_sum:.4f} " + r"\\")
+        label = ("Decision tree odds plus extended features"
+                 if model == "Decision tree odds plus extended" else model)
+        rows.append(f"{label} & {item.log_loss:.4f} & {item.brier_sum:.4f} " + r"\\")
     rows += [r"\bottomrule", r"\end{tabular}"]
     write_table(destination, "table4_models.tex", rows)
 
