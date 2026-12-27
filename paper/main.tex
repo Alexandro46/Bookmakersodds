@@ -1,0 +1,349 @@
+% SIAM-style semester project paper.
+% Required structure follows the HEC Lausanne ADA Autumn 2026 guidelines.
+% Compile with BibTeX. The generated ../figures/calibration_curves.png must be
+% uploaded from the repository before the final compilation.
+
+\documentclass[onefignum,onetabnum]{siamart171218}
+
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{url}
+
+\ifpdf
+\hypersetup{
+  pdftitle={Closing Odds in European Football: Calibration, Favourite--Longshot Bias, and Out-of-Sample Prediction},
+  pdfauthor={Alessandro Coppi}
+}
+\fi
+
+\title{Closing Odds in European Football: Calibration, Favourite--Longshot Bias, and Out-of-Sample Prediction}
+
+% SIAM's author block is rendered in uppercase by the class. These two
+% commands preserve the intended capitalization while keeping the affiliation
+% below the title and above the author's name.
+\newcommand{\projectaffiliation}{\normalfont\normalsize HEC Lausanne, University of Lausanne}
+\newcommand{\projectauthor}{\normalfont\large Alessandro Coppi}
+\newcommand{\projectauthorblock}{\projectaffiliation\\[0.55em]\projectauthor}
+\author{\projectauthorblock}
+
+\begin{document}
+\setlength{\emergencystretch}{2em}
+\maketitle
+
+% -------------------------------------------------------------------------
+% 1. Abstract
+% -------------------------------------------------------------------------
+\begin{abstract}
+This paper evaluates the calibration and predictive accuracy of average closing bookmaker odds for home--draw--away outcomes in five European football countries over the 2019/20--2024/25 seasons. The sample contains 23,009 matches from the first and second divisions of England, France, Germany, Italy, and Spain. The bookmaker overround is removed using proportional, additive, power, and Shin adjustments. Forecast quality is evaluated with logarithmic loss, the multiclass Brier score, reliability diagrams, favourite--longshot gaps, and logistic calibration slopes. The proportional-normalised first-division probabilities have a mean log loss of 0.9694 and a Brier score of 0.5760. Under this specification, favourites occur 1.30 percentage points more often than their implied probabilities suggest, while the longshot gap is negative but statistically uncertain. The pooled calibration-slope result is sensitive to the margin-removal method: the first-division slope ranges from 1.000 to 1.062 across the four adjustments. A proportional-specification result for La Liga remains significant after Holm correction, but the evidence should not be generalised across all margin methods. In expanding-window tests over four held-out seasons, logistic recalibration produces only a negligible and statistically uncertain reduction in log loss; adding historical form and more complex models does not improve the bookmaker baseline. Overall, closing odds contain substantial predictive information, while evidence of a stable favourite--longshot effect and incremental gains from the tested machine-learning models is limited.
+\end{abstract}
+
+\begin{keywords}
+football betting markets, probability calibration, favourite--longshot bias, bookmaker overround, proper scoring rules, time-ordered validation
+\end{keywords}
+
+\begin{AMS}
+62G09, 62P05, 91B06
+\end{AMS}
+
+% -------------------------------------------------------------------------
+% 2. Introduction
+% -------------------------------------------------------------------------
+\section{Introduction}
+\label{sec:introduction}
+
+Bookmaker odds are simultaneously prices and probabilistic forecasts. For a football match, the market quotes decimal prices for a home win, draw, and away win. These prices can be translated into implied probabilities and assessed against the result that subsequently occurs. Football is therefore a useful setting for studying the calibration of probabilistic forecasts: outcomes are observable, the event space is finite, and closing odds aggregate information about teams, players, injuries, and market participants.
+
+The question is not simply whether the favourite wins more often than the longshot. A bookmaker's quoted prices include an overround, meaning that the inverse odds generally sum to more than one. The analyst must make an assumption about how that margin is allocated across outcomes before the odds can be interpreted as a probability distribution. Different margin-removal rules can therefore produce different probability estimates from the same quoted prices. This is particularly important when evaluating favourite--longshot bias, because the adjustment may change the relative probability assigned to favourites and longshots.
+
+This project studies average closing odds in five major European football countries over six completed seasons. It combines descriptive evaluation of the bookmaker market with a time-ordered comparison of statistical and machine-learning forecasts. The first divisions form the primary market sample. The corresponding second divisions are included to assess whether the patterns are materially different in a lower tier. The study does not attempt to identify a profitable betting strategy: it evaluates probability forecasts, not realised betting returns after staking rules, bookmaker limits, and transaction costs.
+
+The paper is organised according to the semester-project requirements. Section~\ref{sec:question-literature} states the research questions and reviews the relevant literature. Section~\ref{sec:methodology} describes the probability adjustments, evaluation metrics, inference procedures, and forecasting design. Section~\ref{sec:dataset} documents the data source and cleaning rules. Section~\ref{sec:implementation} explains the implementation and reproduction workflow. Section~\ref{sec:results} presents the empirical findings, and Section~\ref{sec:conclusion} concludes.
+
+% -------------------------------------------------------------------------
+% 3. Research question and relevant literature
+% -------------------------------------------------------------------------
+\section{The research question and the relevant literature}
+\label{sec:question-literature}
+
+\subsection{Research questions}
+
+The project addresses three connected questions.
+
+\begin{enumerate}
+  \item \textbf{Calibration:} How accurately do average closing bookmaker odds forecast home wins, draws, and away wins in the five first divisions and their second divisions?
+  \item \textbf{Favourite--longshot patterns:} Do favourites and longshots occur at frequencies consistent with their margin-adjusted probabilities, and does the evidence vary across leagues, divisions, or margin-removal methods?
+  \item \textbf{Incremental predictive information:} Do models using odds, lagged team-form measures, and match-history statistics improve out-of-sample forecasts relative to the average closing-odds baseline?
+\end{enumerate}
+
+The empirical analysis is organised around these questions rather than around a search for the model with the lowest in-sample error. The first two questions concern the statistical calibration of market-implied probabilities. The third concerns forecast performance on matches that are not used to fit the relevant model.
+
+The working expectations are that closing odds will provide a strong benchmark, that any favourite--longshot pattern may be sensitive to the method used to remove the overround, and that historical team-form variables may add little information once market odds are included. These expectations are evaluated empirically; they are not imposed as conclusions.
+
+\subsection{Relevant literature}
+
+The empirical literature on football betting-market efficiency reports mixed findings. Angelini and De Angelis analyse odds from 41 bookmakers across 11 European football markets and find that efficiency differs across markets; selecting the best available odds also changes the conclusions \cite{AngeliniDeAngelis2019}. Elaad, Reade, and Singleton examine odds from 51 online bookmakers for English football and find that aggregate odds are generally not biased against realised outcomes, while individual bookmakers do not fully incorporate information contained in competitors' prices \cite{ElaadReadeSingleton2020}. These studies motivate examining multiple leagues and distinguishing the aggregate market forecast from the performance of individual bookmakers.
+
+The favourite--longshot bias is a recurring theme in betting markets. Shin develops a bookmaker-pricing model in which the possibility of informed bettors affects the relationship between quoted odds and the true probabilities of outcomes \cite{Shin1991}. Franke finds favourite--longshot patterns in European soccer betting markets, including both bookmaker and exchange settings, while discussing different mechanisms that may generate those patterns \cite{Franke2020}. The present paper does not attempt to distinguish behavioural misperception from bookmaker pricing incentives. Instead, it asks whether the observed match outcomes are calibrated to the average closing prices under several transparent margin-removal rules.
+
+A further methodological issue is how the overround should be removed. Proportional normalisation rescales inverse odds to sum to one, while additive, power, and Shin adjustments impose different assumptions about how the margin is distributed. Clarke, Kovalchik, and Ingram compare approaches to adjusting bookmaker odds and discuss limitations of the different transformations, including the possibility of negative probabilities under a raw additive adjustment \cite{ClarkeKovalchikIngram2017}. Comparing multiple methods is therefore useful as a sensitivity analysis: it reveals whether a conclusion depends on the chosen transformation.
+
+Finally, probabilistic forecasts should be evaluated with proper scoring rules rather than classification accuracy alone. The logarithmic score and Brier score reward forecasts that assign high probability to events that occur while penalising overconfident errors \cite{Brier1950,GneitingRaftery2007}. Calibration diagrams complement aggregate scores by showing whether predicted probabilities correspond to observed frequencies. This study combines these measures with expanding-window validation to separate descriptive market calibration from incremental predictive performance.
+
+% -------------------------------------------------------------------------
+% 4. Methodology
+% -------------------------------------------------------------------------
+\section{The methodology applied}
+\label{sec:methodology}
+
+\subsection{Converting odds into probabilities}
+
+Let $o_{ik}$ be the average closing decimal odds for outcome $k$ in match $i$, where $k$ is a home win, draw, or away win. The raw implied probability is the inverse of the decimal odds:
+\begin{equation}
+  q_{ik}=\frac{1}{o_{ik}}.
+\end{equation}
+The three raw probabilities generally sum to more than one. Their sum, $Q_i=q_{iH}+q_{iD}+q_{iA}$, is one plus the bookmaker overround. The overround must be removed before the values can be treated as probabilities that sum to one.
+
+The main specification uses proportional normalisation:
+\begin{equation}
+  p_{ik}^{\mathrm{prop}}=\frac{q_{ik}}{Q_i}.
+\end{equation}
+In practical terms, each raw implied probability is divided by the sum of the three raw probabilities. This keeps the relative proportions between outcomes unchanged and makes the adjusted probabilities add up to one.
+
+Three alternative adjustments are included to check whether the results depend on this choice. The additive method subtracts an equal share of the overround from each outcome. Since this can produce a negative value for a very unlikely outcome, the code replaces non-positive values with a very small positive number and then rescales the three probabilities to sum to one. The power method raises each raw probability to a common exponent, chosen so that the adjusted probabilities sum to one. The Shin method uses a model that allows for the possibility of informed betting and estimates a parameter to obtain probabilities that sum to one \cite{Shin1991}. These methods are used as sensitivity checks; they are not direct observations of the bookmaker's true probabilities.
+
+\subsection{Forecast accuracy and calibration}
+
+Let $Y_i$ be the actual result of match $i$, and let $p_{ik}$ be the probability assigned to outcome $k$. Two measures are used to compare forecasts. Log loss penalises a forecast when it assigns a low probability to the result that actually occurs:
+\begin{equation}
+  \mathrm{LL}=-\frac{1}{N}\sum_{i=1}^{N}\log(p_{i,Y_i}).
+\end{equation}
+The multiclass Brier score measures the squared distance between the three predicted probabilities and the actual result, represented by one for the outcome that occurred and zero for the other two:
+\begin{equation}
+  \mathrm{BS}=\frac{1}{N}\sum_{i=1}^{N}\sum_{k\in\{H,D,A\}}
+  (y_{ik}-p_{ik})^2,
+\end{equation}
+where $y_{ik}=1$ when outcome $k$ occurred and zero otherwise. For both measures, lower values indicate more accurate forecasts. These scores are commonly used to evaluate probability forecasts \cite{Brier1950,GneitingRaftery2007}.
+
+Reliability diagrams provide a visual check of calibration. For each outcome, predicted probabilities are divided into up to ten quantile groups. The average predicted probability in each group is compared with the observed frequency of that outcome. A well-calibrated forecast should place the points close to the 45-degree line.
+
+The paper also reports a logistic calibration slope. For each match and each of the three possible outcomes, a logistic regression relates whether that outcome occurred to the log-odds of its predicted probability:
+\begin{equation}
+  \operatorname{logit}\Pr(y_{ik}=1)
+  =\alpha+\beta\operatorname{logit}(p_{ik}).
+\end{equation}
+A slope of one is the benchmark. A value above one means the observed outcomes are more extreme than the probabilities suggested; a value below one means the probabilities are too extreme. The three outcomes from each match are kept together when calculating bootstrap intervals.
+
+\subsection{Favourite--longshot gaps and statistical inference}
+
+For each match, the favourite is the outcome with the highest adjusted probability and the longshot is the outcome with the lowest adjusted probability. The favourite gap is the observed frequency with which favourites win minus the average probability assigned to them. The longshot gap is calculated in the same way for longshots. Both differences are reported in percentage points. A positive favourite gap means favourites occur more often than their probabilities suggest; a negative longshot gap means longshots occur less often than predicted. These are measures of calibration, not betting profits.
+
+Confidence intervals for the favourite and longshot gaps are calculated using 3,000 match-level bootstrap replications. In each replication, matches are sampled with replacement and the gaps are recalculated. Calibration-slope intervals and unadjusted tests use 500 match-level replications. Holm's correction is used for the five league-level slope tests in each tier, reducing the risk of finding a significant result by chance when several leagues are tested. The supplementary robustness script also uses league-season and season blocks for some comparisons. For paired model comparisons, calendar-week blocks are resampled within each test season so that the model and market are compared on the same fixtures.
+
+\subsection{Expanding-window prediction}
+
+The predictive analysis uses first-division matches and six seasons. The first two complete seasons form the initial training sample. The model is then evaluated on each of the next four seasons, expanding the training sample by one season at each step. This produces held-out test seasons 2021/22, 2022/23, 2023/24, and 2024/25. Every candidate model is evaluated on the same test fixtures as the market baseline.
+
+The market baseline is the proportional-normalised average closing probability. Candidate models include logistic odds recalibration, logistic regression with basic form, logistic regression with extended match-history features, logistic regression with team identities, a shallow decision tree with extended features, and histogram gradient boosting with extended features. Historical features include last-five-match points, goal difference, win rate, goals, shots, shots on target, corners, cards, days since the previous match, season-to-date performance, and head-to-head form. Features are computed chronologically from matches dated before the fixture being predicted. Numerical imputation and model fitting are learned within each training fold.
+
+For paired comparisons, the model's log loss is compared with the market's log loss on exactly the same held-out matches. The difference is calculated as the model score minus the market score, so a negative value favours the candidate model. The supplementary paired analysis resamples calendar-week blocks to preserve short-run dependence.
+
+% -------------------------------------------------------------------------
+% 5. Data set
+% -------------------------------------------------------------------------
+\section{The data set: source and cleaning}
+\label{sec:dataset}
+
+\subsection{Source and sample coverage}
+
+Match results, match statistics, and odds are obtained from the historical CSV files published by Football-Data.co.uk \cite{FootballData}. The sample covers six completed seasons, from 2019/20 to 2024/25, in England, France, Germany, Italy, and Spain. For each country, both the first and second divisions are included. This produces ten competitions per season and 60 league-season source files.
+
+The analysis uses the full-time result variable \texttt{FTR} and the average closing decimal odds \texttt{AvgCH}, \texttt{AvgCD}, and \texttt{AvgCA}. Football-Data identifies closing prices by the ``C'' convention in the source-file column names. Match statistics are used to construct historical team-form features where available. The analysis uses average closing prices rather than a bookmaker-level panel, so it evaluates an aggregated market quote and cannot identify differences between individual bookmakers.
+
+\subsection{Cleaning rules and retained observations}
+
+The cleaning stage applies the same rules across competitions. A row is retained in the odds-analysis sample only when the full-time result is one of home win, draw, or away win; all three average closing odds can be converted to numeric values and are greater than one; the date can be parsed; and both home and away team names are present. Rows failing these checks are excluded from the prepared match-level dataset. The original source CSVs are not overwritten.
+
+The audit of the 60 files reports no duplicate date--home--away fixtures and three rows with missing or invalid average closing odds. After the date and team checks, the final analysis sample contains 23,009 matches: 10,707 first-division matches and 12,302 second-division matches. The sample composition is shown in Table~\ref{tab:sample}.
+
+\begin{table}[htbp]
+\caption{Retained matches by competition and tier.}
+\label{tab:sample}
+\centering
+\begin{tabular}{llr}
+\toprule
+Country & Competition & Matches \\
+\midrule
+England & Premier League & 2,280 \\
+France & Ligue 1 & 2,031 \\
+Germany & Bundesliga & 1,836 \\
+Italy & Serie A & 2,280 \\
+Spain & La Liga & 2,280 \\
+\midrule
+England & Championship & 3,312 \\
+France & Ligue 2 & 2,105 \\
+Germany & 2.\ Bundesliga & 1,836 \\
+Italy & Serie B & 2,277 \\
+Spain & Segunda Divisi\'on & 2,772 \\
+\midrule
+First divisions & Five competitions & 10,707 \\
+Second divisions & Five competitions & 12,302 \\
+\midrule
+All competitions & Ten competitions & 23,009 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The retained sample is conditional on complete three-way average closing prices and a recognised match result. It should not be interpreted as a complete census of every fixture played in the six seasons. In particular, observations without valid closing odds are unavailable for the principal calibration analysis even if their result is recorded. The supplementary robustness procedure uses all played matches when constructing historical form for its paired model comparison, which reduces dependence of the form history on the availability of odds.
+
+% -------------------------------------------------------------------------
+% 6. Implementation
+% -------------------------------------------------------------------------
+\section{Implementation}
+\label{sec:implementation}
+
+The repository is organised as a sequence of reproducible stages. The implementation uses CPython 3.12 and the packages pinned in \path{requirements.txt}: NumPy, pandas, SciPy, scikit-learn, and Matplotlib. The repository is public at \url{https://github.com/Alexandro46/Bookmakersodds}. The raw CSV inputs and generated outputs are not committed; the downloader and instructions are included so that the reader can obtain the source files and reproduce the analysis.
+
+The workflow is divided into four stages:
+
+\begin{enumerate}
+  \item \textbf{Data acquisition:} \path{code/01_get_data.py} downloads the Football-Data.co.uk CSV files for the six seasons and ten competitions. It stores the source files under \path{data/football_data/raw/} and writes a manifest containing source URLs and download statuses.
+  \item \textbf{Cleaning:} \path{code/02_clean.ipynb} imports the shared data-processing module, applies the sample filters, calculates the four margin-adjusted probability sets, and saves \path{outputs/cleaned_matches.csv} and \path{outputs/data_quality_by_season.csv}.
+  \item \textbf{Model estimation and evaluation:} \path{code/03_model.ipynb} calls \path{code/03_model.py}. Shared routines are separated into \path{data_processing.py}, \texttt{metrics.py}, \path{model_features.py}, and \texttt{reporting.py}. The script saves league and season metrics, reliability-bin tables, favourite--longshot bootstrap intervals, calibration-slope results, margin-method comparisons, and time-ordered model comparisons under \path{outputs/}.
+  \item \textbf{Figures:} \path{code/04_figures.ipynb} calls \path{code/04_figures.py}, which imports the plotting routine in \texttt{figures.py} and generates \path{../figures/calibration_curves.png} from the saved reliability-bin table.
+\end{enumerate}
+
+The supplementary script \path{robust_analysis.py} provides additional block-bootstrap and paired model-versus-market analyses. It writes the pipeline audit, tier contrasts, block-bootstrap calibration tests, and paired model-comparison tables to \path{outputs/}. The supplementary analysis is kept separate from the primary pipeline so that the reader can distinguish the core results from the robustness exercises.
+
+The notebooks are designed to run from top to bottom in a fresh Python kernel. The README describes the installation and reproduction commands. The GitHub Actions workflow checks Python compilation, module imports, numerical invariants for the probability transformations, plotting execution, and notebook-cell syntax. These automated checks are software smoke tests; they are not a substitute for a full execution of the workflow with all 60 source CSVs on the course computing environment. The approximate run-time guidance in the README is a planning estimate and should be replaced with the run time observed in the final Nuvolos reproduction.
+
+% -------------------------------------------------------------------------
+% 7. Results
+% -------------------------------------------------------------------------
+\section{Results}
+\label{sec:results}
+
+\subsection{Overall predictive accuracy}
+
+The proportional-normalised first-division baseline has a mean log loss of 0.9694 and a multiclass Brier score of 0.5760. For the second divisions, the corresponding values are 1.0404 and 0.6259. The lower scores in the first-division sample indicate better probability accuracy in this dataset. These are full-sample descriptive scores; the out-of-sample figures reported later average results over the four held-out test seasons and are therefore calculated on a different subset of matches. This is a descriptive comparison: differences in match populations, league composition, and outcome frequencies mean that the tier contrast should not be interpreted as a causal effect of division level.
+
+\subsection{Sensitivity to margin removal}
+
+The four margin-removal procedures produce very similar first-division scoring results. Log loss ranges from 0.9691 to 0.9694 and the Brier score from 0.5758 to 0.5760. Calibration slopes vary more substantially. Under proportional normalisation, the pooled first-division slope is 1.062, with a 95\% match-bootstrap interval of [1.020, 1.106]. The additive slope is 1.004 [0.960, 1.046], the power slope is 1.000 [0.959, 1.041], and the Shin slope is 1.019 [0.978, 1.062]. The scoring metrics are therefore stable across the four adjustments, whereas the calibration-slope estimate is sensitive to how the overround is allocated.
+
+\begin{table}[htbp]
+\caption{First-division probability scores and pooled calibration slopes by margin-removal method.}
+\label{tab:margin-methods}
+\centering
+\begin{tabular}{lrrrr}
+\toprule
+Method & Log loss & Brier score & Slope & 95\% bootstrap interval \\
+\midrule
+Proportional & 0.9694 & 0.5760 & 1.062 & [1.020, 1.106] \\
+Additive & 0.9691 & 0.5758 & 1.004 & [0.960, 1.046] \\
+Power & 0.9692 & 0.5758 & 1.000 & [0.959, 1.041] \\
+Shin & 0.9691 & 0.5758 & 1.019 & [0.978, 1.062] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\IfFileExists{../figures/calibration_curves.png}{%
+  Figure~\ref{fig:calibration} presents the reliability diagrams generated by the repository's figure stage. They compare observed frequencies with mean implied probabilities for home wins, draws, and away wins in each first-division competition. The figure complements the aggregate scores in Table~\ref{tab:margin-methods}.
+
+  \begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.96\textwidth,height=0.42\textheight,keepaspectratio]{../figures/calibration_curves.png}
+    \caption{Reliability diagrams for home wins, draws, and away wins in the five first divisions. Each point compares the mean proportional-normalised probability in a quantile bin with the observed frequency. The dashed diagonal represents perfect calibration.}
+    \label{fig:calibration}
+  \end{figure}
+}{% The figure is omitted rather than replaced by a blank placeholder if the PNG is not uploaded.
+  \PackageWarningNoLine{bookmakersodds}{Missing ../figures/calibration_curves.png. Upload the generated figure before submission}%
+}
+
+\subsection{Favourite--longshot gaps}
+
+Under proportional normalisation, first-division favourites occur 1.30 percentage points more often than implied by their adjusted probabilities. The 95\% match-bootstrap interval is [0.38, 2.18] percentage points. The first-division longshot gap is $-0.52$ points, with an interval of [$-1.26$, 0.22], which includes zero. In the second divisions, the favourite gap is 0.72 points [ $-0.12$, 1.57 ] and the longshot gap is $-0.22$ points [ $-0.95$, 0.51 ]. Both second-tier intervals include zero.
+
+\begin{table}[htbp]
+\caption{Favourite and longshot calibration gaps under proportional normalisation.}
+\label{tab:favourite-longshot}
+\centering
+\begin{tabular}{lrr}
+\toprule
+Sample & Favourite gap (95\% interval) & Longshot gap (95\% interval) \\
+\midrule
+First divisions & 1.30 [0.38, 2.18] & $-0.52$ [$-1.26$, 0.22] \\
+Second divisions & 0.72 [$-0.12$, 1.57] & $-0.22$ [$-0.95$, 0.51] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The pooled first-division favourite gap is consistent with favourite outcomes occurring somewhat more frequently than the proportional probabilities imply. The corresponding longshot interval does not rule out a zero gap. These results provide evidence of a favourite-overperformance pattern in this specification, but not of a symmetric and precisely estimated favourite--longshot effect across both tails of the probability distribution.
+
+\subsection{League and tier differences}
+
+The proportional calibration slopes across first-division leagues range from 0.969 in the Bundesliga to 1.132 in La Liga. La Liga's slope remains significant after Holm correction across the five first-division league tests, with adjusted $p=0.032$. Serie A has a slope of 1.118, with adjusted $p=0.078$. No second-division league slope remains significant after correction. The league-level evidence is therefore concentrated in La Liga under the proportional specification and should not be generalised to the other margin-removal methods.
+
+The supplementary block-bootstrap comparison estimates a first-minus-second difference in the favourite gap of 0.57 percentage points under proportional normalisation, with a 95\% interval of [$-0.66$, 1.86] and Holm-adjusted $p=1.000$. The corresponding longshot difference is $-0.30$ points, with an interval of [$-1.31$, 0.72] and adjusted $p=1.000$. These intervals and adjusted tests do not provide evidence that the first and second divisions differ in their favourite--longshot gaps.
+
+\subsection{Out-of-sample prediction}
+
+Across the four held-out first-division seasons, the average market log loss is 0.9663 and the average Brier score is 0.5744. Logistic odds recalibration records a slightly lower mean log loss of 0.9658 and Brier score of 0.5741. Logistic regression with basic form performs slightly worse than the market, at 0.9669 and 0.5748. The extended logistic, team-identity, decision-tree, and boosting models also have higher average losses than the market baseline.
+
+\begin{table}[htbp]
+\caption{Mean out-of-sample scores across the four first-division test seasons.}
+\label{tab:models}
+\centering
+\begin{tabular}{lrr}
+\toprule
+Forecast & Log loss & Brier score \\
+\midrule
+Bookmaker odds (market) & 0.9663 & 0.5744 \\
+Logistic odds recalibration & 0.9658 & 0.5741 \\
+Logistic odds plus form & 0.9669 & 0.5748 \\
+Logistic odds plus extended features & 0.9709 & 0.5773 \\
+Logistic extended plus team identity & 1.0097 & 0.5997 \\
+Decision tree odds plus extended features & 0.9818 & 0.5833 \\
+Boosting odds plus extended features & 0.9943 & 0.5908 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The supplementary paired comparison reports a model-minus-market log-loss difference of $-0.00048$ for logistic odds recalibration, with a 95\% week-block bootstrap interval of [$-0.00118$, 0.00021]. For logistic odds plus basic form, the difference is 0.00062, with an interval of [$-0.00058$, 0.00184]. Both intervals include zero. The first comparison suggests a negligible point-estimate improvement but does not establish a reliable gain; the second does not indicate an improvement. The remaining candidates' higher average test losses reinforce the conclusion that the historical features and model complexity tested here do not consistently add predictive information beyond the closing odds.
+
+\subsection{Summary of empirical findings}
+
+Three findings answer the research questions. First, average closing odds provide strong probability forecasts, particularly in the first-division sample. Second, the pooled favourite gap is positive under proportional normalisation, but the estimated calibration slope changes materially under alternative margin-removal methods; the longshot gap is statistically uncertain. Third, the predictive models do not establish an out-of-sample improvement over the market. The strongest conclusion is therefore not that the market is perfectly efficient, but that the tested aggregate closing odds are difficult to improve upon using the historical features and model classes considered here.
+
+% -------------------------------------------------------------------------
+% 8. Conclusion
+% -------------------------------------------------------------------------
+\section{Conclusion}
+\label{sec:conclusion}
+
+This paper evaluates average closing bookmaker odds for home--draw--away outcomes in five European football countries over six seasons. The final sample comprises 23,009 matches from the first and second divisions of England, France, Germany, Italy, and Spain. Probability forecasts are assessed under four margin-removal procedures using proper scoring rules, reliability diagrams, favourite--longshot gaps, and calibration slopes. The predictive component compares the market with logistic and tree-based methods in expanding-window tests.
+
+The first-division market baseline achieves a log loss of 0.9694 and a Brier score of 0.5760. The favourite gap is positive under proportional normalisation, but its estimated magnitude and the calibration-slope evidence depend on the margin-removal assumption. The longshot interval includes zero, and the supplementary tier comparison does not establish a difference between the first and second divisions. La Liga's proportional calibration slope survives Holm correction, but this is a league- and specification-specific result rather than evidence of a universal market bias.
+
+The expanding-window results show that logistic recalibration offers only a very small point-estimate reduction in log loss, with a paired interval that includes zero. Models using basic or extended team-history variables, team identities, decision trees, and histogram gradient boosting do not improve the market baseline in mean test performance. In this dataset, the information embedded in average closing prices is difficult to outperform using the selected historical features.
+
+Several limitations qualify these conclusions. The data contain five countries and six seasons, use average rather than bookmaker-specific closing odds, and require complete three-way prices for inclusion in the main analysis. The machine-learning comparison covers four held-out seasons and a limited set of prespecified model forms; it is not an exhaustive model search. Calibration and scoring metrics do not establish whether a betting strategy would be profitable after selection rules, staking, limits, and transaction costs. The paper also does not estimate a league-season overround--bias regression: that extension should only be reported once its specification and output are included in the reproducible repository workflow.
+
+Future work could extend the sample to more leagues and seasons, use bookmaker-level prices, compare closing prices with earlier snapshots, and evaluate whether calibration changes around major team-news events. A separate, pre-specified analysis of league-season overround and bias could also be added, provided its code, inference procedure, and generated results are included in the repository. The present evidence supports a cautious conclusion: closing odds are strong probabilistic benchmarks, and the tested predictive models provide no reliable incremental improvement.
+
+% -------------------------------------------------------------------------
+% 9. Appendix: declaration of tools used
+% -------------------------------------------------------------------------
+\appendix
+\section{Declaration of tools used}
+\label{app:tools}
+
+The research idea, research questions, data selection, and main analytical approach were developed by the author. The author wrote the core analysis and robustness code. ChatGPT (OpenAI) was used as a support tool during development. It helped debug Python environment and import-path errors, review code and identify possible mistakes, and organise parts of the repository into separate stages and reusable modules. ChatGPT was also asked to assist with some supporting notebook, reporting, and figure-generation code, as well as the README and reproduction instructions. It was further used to check bibliographic details, compare the manuscript with the code and reported results, and edit the wording and structure of the paper.
+
+The author made the research and modelling decisions, reviewed and tested the suggested changes, and remains responsible for the final code, analysis, results, interpretation, and conclusions.
+
+\bibliographystyle{siamplain}
+\bibliography{project_references}
+
+\end{document}
