@@ -20,5 +20,5 @@ Thumbs.db
 .env.*
 !.env.example
 
-# Generated LaTeX tables (recreated by code/05_paper_tables.py)
+# Generated LaTeX tables (recreated by code/paper_tables.py)
 paper/generated/
