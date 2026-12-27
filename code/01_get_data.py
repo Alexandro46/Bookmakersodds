@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# The downloader was written by the project author; ChatGPT (OpenAI) assisted with debugging and code review during development.
 """Download Football-Data.co.uk CSVs for the top two divisions in five leagues.
 
 Keeps the publisher's CSVs unchanged and writes them under:
