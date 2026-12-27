@@ -67,7 +67,7 @@ A successful download ends with:
 All requested league/season files are available.
 ```
 
-If the script exits with an error, inspect the `status` entries in `manifest.json` and rerun the downloader to retry files that are still missing. Existing files are skipped by default. The optional `--overwrite` flag downloads over existing files; use it only when a refresh is genuinely needed:
+If the script exits with an error, inspect the `status` entries in `manifest.json` and rerun the downloader to retry files that are still missing. Existing files are skipped by default, based on file existence only; the downloader does not validate the contents of skipped files. If a local CSV is incomplete or corrupted, remove that specific file before rerunning, or use `--overwrite` to replace all existing files. Use `--overwrite` only when a refresh is genuinely needed:
 
 ```bash
 python code/01_get_data.py --overwrite
