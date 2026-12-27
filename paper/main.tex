@@ -171,28 +171,7 @@ The audit of the 60 files reports no duplicate date--home--away fixtures and thr
 \caption{Retained matches by competition and tier.}
 \label{tab:sample}
 \centering
-\begin{tabular}{llr}
-\toprule
-Country & Competition & Matches \\
-\midrule
-England & Premier League & 2,280 \\
-France & Ligue 1 & 2,031 \\
-Germany & Bundesliga & 1,836 \\
-Italy & Serie A & 2,280 \\
-Spain & La Liga & 2,280 \\
-\midrule
-England & Championship & 3,312 \\
-France & Ligue 2 & 2,105 \\
-Germany & 2.\ Bundesliga & 1,836 \\
-Italy & Serie B & 2,277 \\
-Spain & Segunda Divisi\'on & 2,772 \\
-\midrule
-First divisions & Five competitions & 10,707 \\
-Second divisions & Five competitions & 12,302 \\
-\midrule
-All competitions & Ten competitions & 23,009 \\
-\bottomrule
-\end{tabular}
+\input{generated/table1_sample.tex}
 \end{table}
 
 The retained sample is conditional on complete three-way average closing prices and a recognised match result. It should not be interpreted as a complete census of every fixture played in the six seasons. In particular, observations without valid closing odds are unavailable for the principal calibration analysis even if their result is recorded. The supplementary robustness procedure uses all played matches when constructing historical form for its paired model comparison, which reduces dependence of the form history on the availability of odds.
@@ -236,16 +215,7 @@ The four margin-removal procedures produce very similar first-division scoring r
 \caption{First-division probability scores and pooled calibration slopes by margin-removal method.}
 \label{tab:margin-methods}
 \centering
-\begin{tabular}{lrrrr}
-\toprule
-Method & Log loss & Brier score & Slope & 95\% bootstrap interval \\
-\midrule
-Proportional & 0.9694 & 0.5760 & 1.062 & [1.020, 1.106] \\
-Additive & 0.9691 & 0.5758 & 1.004 & [0.960, 1.046] \\
-Power & 0.9692 & 0.5758 & 1.000 & [0.959, 1.041] \\
-Shin & 0.9691 & 0.5758 & 1.019 & [0.978, 1.062] \\
-\bottomrule
-\end{tabular}
+\input{generated/table2_margin_methods.tex}
 \end{table}
 
 \IfFileExists{../figures/calibration_curves.png}{%
@@ -269,14 +239,7 @@ Under proportional normalisation, first-division favourites occur 1.30 percentag
 \caption{Favourite and longshot calibration gaps under proportional normalisation.}
 \label{tab:favourite-longshot}
 \centering
-\begin{tabular}{lrr}
-\toprule
-Sample & Favourite gap (95\% interval) & Longshot gap (95\% interval) \\
-\midrule
-First divisions & 1.30 [0.38, 2.18] & $-0.52$ [$-1.26$, 0.22] \\
-Second divisions & 0.72 [$-0.12$, 1.57] & $-0.22$ [$-0.95$, 0.51] \\
-\bottomrule
-\end{tabular}
+\input{generated/table3_favourite_longshot.tex}
 \end{table}
 
 The pooled first-division favourite gap is consistent with favourite outcomes occurring somewhat more frequently than the proportional probabilities imply. The corresponding longshot interval does not rule out a zero gap. These results provide evidence of a favourite-overperformance pattern in this specification, but not of a symmetric and precisely estimated favourite--longshot effect across both tails of the probability distribution.
@@ -295,19 +258,7 @@ Across the four held-out first-division seasons, the average market log loss is 
 \caption{Mean out-of-sample scores across the four first-division test seasons.}
 \label{tab:models}
 \centering
-\begin{tabular}{lrr}
-\toprule
-Forecast & Log loss & Brier score \\
-\midrule
-Bookmaker odds (market) & 0.9663 & 0.5744 \\
-Logistic odds recalibration & 0.9658 & 0.5741 \\
-Logistic odds plus form & 0.9669 & 0.5748 \\
-Logistic odds plus extended features & 0.9709 & 0.5773 \\
-Logistic extended plus team identity & 1.0097 & 0.5997 \\
-Decision tree odds plus extended features & 0.9818 & 0.5833 \\
-Boosting odds plus extended features & 0.9943 & 0.5908 \\
-\bottomrule
-\end{tabular}
+\input{generated/table4_models.tex}
 \end{table}
 
 The supplementary paired comparison reports a model-minus-market log-loss difference of $-0.00048$ for logistic odds recalibration, with a 95\% week-block bootstrap interval of [$-0.00118$, 0.00021]. For logistic odds plus basic form, the difference is 0.00062, with an interval of [$-0.00058$, 0.00184]. Both intervals include zero. The first comparison suggests a negligible point-estimate improvement but does not establish a reliable gain; the second does not indicate an improvement. The remaining candidates' higher average test losses reinforce the conclusion that the historical features and model complexity tested here do not consistently add predictive information beyond the closing odds.
@@ -339,7 +290,7 @@ Future work could extend the sample to more leagues and seasons, use bookmaker-l
 \section{Declaration of tools used}
 \label{app:tools}
 
-The research idea, research questions, data selection, and main analytical approach were developed by the author. The author wrote the core analysis and robustness code. ChatGPT (OpenAI) was used as a support tool during development. It helped debug Python environment and import-path errors, review code and identify possible mistakes, and organise parts of the repository into separate stages and reusable modules. ChatGPT was also asked to assist with some supporting notebook, reporting, and figure-generation code, as well as the README and reproduction instructions. It was further used to check bibliographic details, compare the manuscript with the code and reported results, and edit the wording and structure of the paper.
+The research idea, research questions, data selection, and main analytical approach were developed by the author. The author wrote the core analysis and robustness code. ChatGPT (OpenAI) was used as a support tool during development. It helped debug Python environment and import-path errors, review code and identify possible mistakes, and organise parts of the repository into separate stages and reusable modules. ChatGPT was also asked to assist with some supporting notebook, reporting, and figure-generation code, as well as the README and reproduction instructions. It also helped draft a script that exports the manuscript tables from the pipeline's generated CSV files. It was further used to check bibliographic details, compare the manuscript with the code and reported results, and edit the wording and structure of the paper.
 
 The author made the research and modelling decisions, reviewed and tested the suggested changes, and remains responsible for the final code, analysis, results, interpretation, and conclusions.
 
