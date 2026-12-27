@@ -38,7 +38,7 @@ Each notebook covers one stage and is intended to run top-to-bottom in a fresh k
 
 ## Reproduce the analysis
 
-Use Python 3.12. Run command-line commands from the repository root.
+Use CPython 3.12. The direct dependency versions in `requirements.txt` are pinned to the versions tested by the GitHub Actions smoke workflow. Run command-line commands from the repository root.
 
 ### 1. Install the environment
 
