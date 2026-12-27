@@ -29,6 +29,82 @@ jobs:
         run: |
           python -m compileall -q code
 
+      - name: Smoke-test manuscript table generation
+        run: |
+          python - <<'PY'
+          import importlib.util
+          import tempfile
+          from pathlib import Path
+          import pandas as pd
+
+          spec = importlib.util.spec_from_file_location(
+              "paper_tables", "code/05_paper_tables.py"
+          )
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+
+          with tempfile.TemporaryDirectory() as tmp:
+              root = Path(tmp)
+              outputs = root / "outputs"
+              generated = root / "generated"
+              outputs.mkdir()
+
+              pd.DataFrame([
+                  {"country": "England", "league": "Premier League", "tier": "top"},
+                  {"country": "England", "league": "Championship", "tier": "second"},
+              ]).to_csv(outputs / "cleaned_matches.csv", index=False)
+
+              pd.DataFrame([
+                  {"margin_method": method, "tier": "top", "league": "All divisions in tier",
+                   "market_log_loss": 0.97, "market_brier_sum": 0.58,
+                   "calibration_slope": 1.0, "slope_ci95_low": 0.95,
+                   "slope_ci95_high": 1.05}
+                  for method in ("proportional", "additive", "power", "shin")
+              ]).to_csv(outputs / "margin_method_comparison.csv", index=False)
+
+              pd.DataFrame([
+                  {"tier": tier, "league": label, "favorite_gap_pp": 1.0,
+                   "favorite_ci95_low_pp": 0.2, "favorite_ci95_high_pp": 1.8,
+                   "longshot_gap_pp": -0.5, "longshot_ci95_low_pp": -1.0,
+                   "longshot_ci95_high_pp": 0.1}
+                  for tier, label in (("top", "All top divisions"),
+                                      ("second", "All second divisions"))
+              ]).to_csv(outputs / "favorite_longshot_bias.csv", index=False)
+
+              models = [
+                  "Bookmaker odds (market)",
+                  "Logistic odds recalibration",
+                  "Logistic odds plus form",
+                  "Logistic odds plus extended features",
+                  "Logistic extended plus team identity",
+                  "Decision tree odds plus extended",
+                  "Boosting odds plus extended features",
+              ]
+              pd.DataFrame([
+                  {"model": model, "log_loss": 0.97, "brier_sum": 0.58}
+                  for model in models
+              ]).to_csv(outputs / "time_ordered_model_comparison.csv", index=False)
+
+              module.generate_sample_table(outputs, generated)
+              module.generate_margin_table(outputs, generated)
+              module.generate_favourite_table(outputs, generated)
+              module.generate_model_table(outputs, generated)
+
+              expected = [
+                  "table1_sample.tex",
+                  "table2_margin_methods.tex",
+                  "table3_favourite_longshot.tex",
+                  "table4_models.tex",
+              ]
+              for name in expected:
+                  path = generated / name
+                  assert path.is_file() and path.stat().st_size > 0, name
+              table4 = (generated / "table4_models.tex").read_text(encoding="utf-8")
+              assert "Decision tree odds plus extended features" in table4
+
+          print("Paper table generation passed.")
+          PY
+
       - name: Import modules and run numerical smoke tests
         run: |
           python - <<'PY'
