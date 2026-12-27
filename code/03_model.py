@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Provenance: drafted with ChatGPT (OpenAI) assistance. Task: create a small orchestration entry point that calls the project's reusable analysis modules; the statistical routines reside in those modules.
 """Run the modelling and statistical-analysis stage of Bookmakersodds."""
 from __future__ import annotations
 
