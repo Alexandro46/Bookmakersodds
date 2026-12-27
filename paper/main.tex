@@ -11,6 +11,9 @@
 \usepackage{graphicx}
 \usepackage{url}
 
+% Locate the generated figure whether the manuscript is compiled from paper/ or the project root.
+\newcommand{\CalibrationFigurePath}{}
+
 \ifpdf
 \hypersetup{
   pdftitle={Closing Odds in European Football: Calibration, Favourite--Longshot Bias, and Out-of-Sample Prediction},
@@ -189,13 +192,13 @@ The workflow is divided into four stages:
 \begin{enumerate}
   \item \textbf{Data acquisition:} \path{code/01_get_data.py} downloads the Football-Data.co.uk CSV files for the six seasons and ten competitions. It stores the source files under \path{data/football_data/raw/} and writes a manifest containing source URLs and download statuses.
   \item \textbf{Cleaning:} \path{code/02_clean.ipynb} imports the shared data-processing module, applies the sample filters, calculates the four margin-adjusted probability sets, and saves \path{outputs/cleaned_matches.csv} and \path{outputs/data_quality_by_season.csv}.
-  \item \textbf{Model estimation and evaluation:} \path{code/03_model.ipynb} calls \path{code/03_model.py}. Shared routines are separated into \path{data_processing.py}, \texttt{metrics.py}, \path{model_features.py}, and \texttt{reporting.py}. The script saves league and season metrics, reliability-bin tables, favourite--longshot bootstrap intervals, calibration-slope results, margin-method comparisons, and time-ordered model comparisons under \path{outputs/}.
-  \item \textbf{Figures:} \path{code/04_figures.ipynb} calls \path{code/04_figures.py}, which imports the plotting routine in \texttt{figures.py} and generates \path{../figures/calibration_curves.png} from the saved reliability-bin table.
+  \item \textbf{Model estimation and evaluation:} \path{code/03_model.ipynb} runs \path{code/03_model.py}. Shared routines are kept in the modules \path{code/data_processing.py}, \path{code/metrics.py}, \path{code/model_features.py}, and \path{code/reporting.py}. The main script saves the calibration metrics, reliability-bin tables, favourite--longshot intervals, margin-method comparisons, and time-ordered model results under \path{outputs/}. It also calls \path{code/paper_tables.py}, which exports the four manuscript tables to \path{paper/generated/} from those CSV files.
+  \item \textbf{Figures:} \path{code/04_figures.ipynb} runs \path{code/04_figures.py}, which imports the plotting routine in \path{code/figures.py} and generates \path{figures/calibration_curves.png} from the saved reliability-bin table.
 \end{enumerate}
 
-The supplementary script \path{robust_analysis.py} provides additional block-bootstrap and paired model-versus-market analyses. It writes the pipeline audit, tier contrasts, block-bootstrap calibration tests, and paired model-comparison tables to \path{outputs/}. The supplementary analysis is kept separate from the primary pipeline so that the reader can distinguish the core results from the robustness exercises.
+The supplementary checks are implemented in \path{code/robustness.py}. The model-stage notebook runs this script after the main model analysis. It performs the tier comparisons, additional block-bootstrap checks, the data-pipeline audit, and paired model-versus-market comparisons. This keeps the supplementary tests separate from the main estimation code while making them part of the documented reproduction sequence.
 
-The notebooks are designed to run from top to bottom in a fresh Python kernel. The README describes the installation and reproduction commands. The GitHub Actions workflow checks Python compilation, module imports, numerical invariants for the probability transformations, plotting execution, and notebook-cell syntax. These automated checks are software smoke tests; they are not a substitute for a full execution of the workflow with all 60 source CSVs on the course computing environment. The approximate run-time guidance in the README is a planning estimate and should be replaced with the run time observed in the final Nuvolos reproduction.
+The notebooks are designed to run from top to bottom in a fresh Python kernel. Shared calculations are stored in Python modules rather than copied between notebooks. The README describes the installation and reproduction commands, the data source, the approximate run time, and the computing resources required. The GitHub Actions workflow checks Python compilation, module imports, probability invariants, the table-export functions, plotting execution, and notebook-cell syntax. These automated checks are software smoke tests; they are not a substitute for a full execution of the workflow with all 60 source CSVs on the course computing environment. The approximate run-time guidance in the README is a planning estimate and should be replaced with the run time observed in the final Nuvolos reproduction.
 
 % -------------------------------------------------------------------------
 % 7. Results
@@ -219,21 +222,24 @@ The four margin-removal procedures produce very similar first-division scoring r
 \end{table}
 
 \IfFileExists{../figures/calibration_curves.png}{%
+  \renewcommand{\CalibrationFigurePath}{../figures/calibration_curves.png}%
+}{%
+  \IfFileExists{figures/calibration_curves.png}{%
+    \renewcommand{\CalibrationFigurePath}{figures/calibration_curves.png}%
+  }{}%
+}
+\ifx\CalibrationFigurePath\empty
+  \PackageWarningNoLine{bookmakersodds}{Calibration figure not found. Run code/04_figures.ipynb before compiling the paper}%
+\else
   Figure~\ref{fig:calibration} presents the reliability diagrams generated by the repository's figure stage. They compare observed frequencies with mean implied probabilities for home wins, draws, and away wins in each first-division competition. The figure complements the aggregate scores in Table~\ref{tab:margin-methods}.
 
   \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=0.96\textwidth,height=0.42\textheight,keepaspectratio]{../figures/calibration_curves.png}
+    \includegraphics[width=0.96\textwidth,height=0.42\textheight,keepaspectratio]{\CalibrationFigurePath}
     \caption{Reliability diagrams for home wins, draws, and away wins in the five first divisions. Each point compares the mean proportional-normalised probability in a quantile bin with the observed frequency. The dashed diagonal represents perfect calibration.}
     \label{fig:calibration}
   \end{figure}
-}{% The figure is omitted rather than replaced by a blank placeholder if the PNG is not uploaded.
-  \PackageWarningNoLine{bookmakersodds}{Missing ../figures/calibration_curves.png. Upload the generated figure before submission}%
-}
-
-\subsection{Favourite--longshot gaps}
-
-Under proportional normalisation, first-division favourites occur 1.30 percentage points more often than implied by their adjusted probabilities. The 95\% match-bootstrap interval is [0.38, 2.18] percentage points. The first-division longshot gap is $-0.52$ points, with an interval of [$-1.26$, 0.22], which includes zero. In the second divisions, the favourite gap is 0.72 points [ $-0.12$, 1.57 ] and the longshot gap is $-0.22$ points [ $-0.95$, 0.51 ]. Both second-tier intervals include zero.
+\fi
 
 \begin{table}[htbp]
 \caption{Favourite and longshot calibration gaps under proportional normalisation.}
