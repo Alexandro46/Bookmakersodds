@@ -1,86 +1,121 @@
-# Football betting market data
+# Bookmakersodds — Football betting market analysis
 
-This repository contains a downloader for the Football-Data.co.uk match CSVs used in the proposal's analysis of bookmaker calibration, favourite–longshot bias, differences across leagues, and possible gains from adding historical team form.
+**HEC Lausanne · Advanced Data Analytics · Autumn 2026**
 
-The script retrieves the 2019/20 through 2024/25 seasons for the first and second divisions in England, Germany, Italy, Spain, and France. It downloads the publisher's files unchanged; it does not clean odds or calculate probabilities.
+This repository contains the reproducible workflow for the research project on bookmaker probability calibration, favourite–longshot bias, cross-league differences and whether historical team-form features improve forecasts.
 
-## Run it on Windows
-
-1. Install Python 3 if it is not already installed. During installation, enable **Add Python to PATH**.
-2. Open PowerShell and copy these commands:
-
-```powershell
-git clone https://github.com/Alexandro46/Bookmakersodds.git
-cd Bookmakersodds
-py download_data.py
-```
-
-If your computer uses `python` instead of the Windows `py` launcher, run:
-
-```powershell
-python download_data.py
-```
-
-No extra Python packages are needed. The script uses Python's standard library.
-
-## Output
-
-CSV files are saved in `data/football_data/raw/<season>/`, with one file per division. For example:
+## Project structure
 
 ```text
-data/football_data/raw/
-  1920/
-    E0.csv
-    E1.csv
-    D1.csv
-    D2.csv
-    I1.csv
-    I2.csv
-    SP1.csv
-    SP2.csv
-    F1.csv
-    F2.csv
-  ...
-  2425/
-  manifest.json
+Bookmakersodds/
+├── README.md
+├── requirements.txt
+├── code/
+│   ├── 01_get_data.py
+│   ├── 02_clean.ipynb
+│   ├── 03_model.py
+│   ├── 03_model.ipynb
+│   ├── 04_figures.ipynb
+│   └── helpers.py
+├── data/
+│   └── football_data/raw/   # downloaded at runtime; not committed
+├── figures/                 # generated figures
+├── outputs/                 # generated tables and reports; not committed
+├── download_data.py         # original root-level entry point, retained
+├── analyze_data.py          # original root-level analysis, retained
+└── robust_analysis          # original robustness add-on, retained
 ```
 
-The six season folders each contain ten league files (60 files in total if Football-Data has every requested file available). The manifest records the source URL and whether each file was downloaded, skipped because it already existed, or unavailable. Existing files are skipped so repeat runs are safe. To fetch them again and replace the local copies:
+The root-level scripts are retained as compatibility entry points. The numbered workflow under `code/` is the recommended route for a fresh reproduction.
 
-```powershell
-py download_data.py --overwrite
+## Reproduce the analysis
+
+Run commands from the repository root unless a step explicitly says to open a notebook.
+
+### 1. Create an environment and install packages
+
+Python 3.11 or 3.12 is recommended for a clean reproduction environment.
+
+```bash
+git clone https://github.com/Alexandro46/Bookmakersodds.git
+cd Bookmakersodds
+python -m venv .venv
 ```
 
-The script validates that a response looks like a match CSV, retries temporary network errors, and reports unavailable files without stopping the rest of the downloads. A non-zero exit code means one or more files need review in the manifest or a later retry.
+Activate the environment:
 
-## Season and division codes
+- Windows PowerShell: `.venv\\Scripts\\Activate.ps1`
+- macOS/Linux: `source .venv/bin/activate`
 
-| Country | First division | Second division |
-| --- | --- | --- |
-| England | Premier League (`E0`) | Championship (`E1`) |
-| Germany | Bundesliga (`D1`) | 2. Bundesliga (`D2`) |
-| Italy | Serie A (`I1`) | Serie B (`I2`) |
-| Spain | La Liga (`SP1`) | Segunda División (`SP2`) |
-| France | Ligue 1 (`F1`) | Ligue 2 (`F2`) |
+Then install the dependencies:
 
-Season folder `1920` represents 2019/20; `2425` represents 2024/25.
-
-## How this supports the project
-
-Start by checking CSV headers and missingness across seasons and divisions. Football-Data indicates that from 2019/20 it provides opening and closing odds; closing-odds columns use a `C` in their names. Confirm the exact closing-odds bookmaker columns present in each file before choosing a common sample. Then harmonise team names and results, remove the bookmaker margin to create implied probabilities, and calculate calibration metrics. Historical form features should be constructed using only matches played before each prediction date, with time-ordered validation to avoid look-ahead bias.
-
-Source: [Football-Data.co.uk European data downloads](https://www.football-data.co.uk/downloadm.php). The availability and columns in historical CSVs can vary, so inspect the downloaded files before analysis.
-
-
-## Run the analysis
-
-After the CSV download finishes, install the analysis packages and run the analysis script from the repository folder:
-
-```powershell
+```bash
+python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-python analyze_data.py
 ```
 
-The analysis uses the top five first divisions as its primary sample and reports the second divisions separately. It converts closing average odds to margin-adjusted probabilities, calculates log loss and Brier scores, produces calibration curves, estimates favourite and longshot gaps plus logistic calibration slopes with match-bootstrap confidence intervals, and compares odds-only forecasts with models that add lagged five-match team form. Model validation trains on earlier seasons and tests on the following season.
+### 2. Download the raw match data
 
-Results are saved in `outputs/`: a Markdown report, CSV tables, and `calibration_curves.png`. The analysis will only include matches with a recognized full-time result and valid closing average odds. Python dependencies are listed in `requirements.txt`.
+```bash
+python code/01_get_data.py
+```
+
+The downloader retrieves Football-Data.co.uk CSV files for the 2019/20–2024/25 seasons, covering the first and second divisions in England, Germany, Italy, Spain and France. Original source CSVs are saved under `data/football_data/raw/<season>/`. A `manifest.json` records source URLs and each file's download status. Existing files are skipped unless `--overwrite` is supplied.
+
+### 3. Clean and inspect the data
+
+Open `code/02_clean.ipynb` in JupyterLab and run its cell(s).
+
+The notebook calls the repository's existing `load_matches` routine and saves:
+
+- `outputs/cleaned_matches.csv`: the prepared match-level dataset, including implied probabilities and analysis fields.
+- `outputs/data_quality_by_season.csv`: source coverage and data-quality counts.
+
+The cleaning notebook reuses the same filters and probability calculations as the original analysis; it does not introduce a new modelling specification.
+
+### 4. Run the models and statistical analysis
+
+Open `code/03_model.ipynb` and run it, or execute the script directly:
+
+```bash
+python code/03_model.py
+```
+
+The script uses the prepared dataset created in stage 3 when it is available. If it is missing, the script rebuilds it from the raw CSVs. Use `--rebuild-data` to force a fresh reload:
+
+```bash
+python code/03_model.py --rebuild-data
+```
+
+The original analysis calculations are preserved. The workflow reports log loss and multiclass Brier scores, calibration curves and bins, favourite/longshot gaps, bootstrap confidence intervals, alternative bookmaker-margin removal methods and time-ordered model comparisons.
+
+Generated tables and the analysis report are written to `outputs/`.
+
+### 5. Generate and inspect figures
+
+Open `code/04_figures.ipynb` and run it after stage 4. It copies the generated calibration plot to `figures/calibration_curves.png` and displays it in the notebook.
+
+## Data source and storage
+
+Raw match data comes from [Football-Data.co.uk](https://www.football-data.co.uk/downloadm.php). The raw CSVs are generated inputs and are not committed to Git. Run stage 2 to download them again. The downloader preserves source files unchanged and writes a manifest.
+
+Generated datasets, analysis outputs and figures are not required to clone the code. They are recreated by following the numbered workflow.
+
+## Main outputs
+
+- `outputs/cleaned_matches.csv`: prepared match-level data.
+- `outputs/data_quality_by_season.csv`: data coverage and exclusions.
+- `outputs/calibration_by_league.csv` and `calibration_by_league_season.csv`: probability metrics.
+- `outputs/reliability_bins_by_league.csv` and `figures/calibration_curves.png`: calibration bins and plot.
+- `outputs/favorite_longshot_bias.csv` and `calibration_slope_regression.csv`: favourite/longshot gaps and calibration-slope estimates.
+- `outputs/margin_method_comparison.csv`: sensitivity to alternative margin-removal methods.
+- `outputs/time_ordered_model_comparison.csv`: out-of-sample results by test season and model.
+- `outputs/analysis_report.md`: generated narrative summary.
+
+## Paper and recording
+
+The current repository tree does not contain `paper.pdf` or `recording.mp4`. Add those files in the repository (or add stable links here) before treating them as included project deliverables. Large video files are better shared through a stable external link or Git LFS rather than an ordinary Git commit.
+
+## Reproducibility note
+
+The code and workflow structure have been organised while retaining the original top-level scripts and analysis procedures. The end-to-end numerical results still need to be rerun on a clean environment with all source CSVs available; the notebooks are provided as reproducible entry points, not as evidence that a clean-machine run has already passed.
