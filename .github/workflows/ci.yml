@@ -27,7 +27,7 @@ jobs:
 
       - name: Compile Python scripts
         run: |
-          python -m compileall -q code analyze_data.py download_data.py robust_analysis.py
+          python -m compileall -q code
 
       - name: Import modules and run numerical smoke tests
         run: |
@@ -52,6 +52,7 @@ jobs:
           from model_features import add_pre_match_form
           from figures import save_reliability_plot
           from reporting import write_analysis_report
+          from robustness import remove_margin
 
           HistGradientBoostingClassifier()
           q = np.array([[1 / 2.1, 1 / 3.4, 1 / 4.2], [1 / 1.8, 1 / 3.5, 1 / 5.0]])
@@ -67,6 +68,14 @@ jobs:
 
           for method in (power_probabilities, shin_probabilities):
               p = np.vstack([method(row) for row in q])
+              assert np.all(np.isfinite(p))
+              assert np.all(p >= 0)
+              assert np.allclose(p.sum(axis=1), 1.0)
+
+          # Confirm that the supplementary analysis reuses the main margin methods.
+          odds = np.array([[2.1, 3.4, 4.2], [1.8, 3.5, 5.0]])
+          for name in ("proportional", "additive", "power", "shin"):
+              p = remove_margin(odds, name)
               assert np.all(np.isfinite(p))
               assert np.all(p >= 0)
               assert np.allclose(p.sum(axis=1), 1.0)
