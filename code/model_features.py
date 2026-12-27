@@ -1,4 +1,5 @@
 """Pre-match feature construction and time-ordered predictive model comparison."""
+# Provenance: extracted/refactored from the repository's original analysis script with ChatGPT (OpenAI) assistance. Task: separate pre-match feature construction and time-ordered predictive models into a reusable module. The project author must verify the origin of the original modelling logic.
 import warnings
 import numpy as np
 import pandas as pd
