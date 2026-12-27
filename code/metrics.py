@@ -1,4 +1,5 @@
 """Descriptive calibration metrics, bootstrap inference and robustness tables."""
+# Provenance: extracted/refactored from the repository's original analysis script with ChatGPT (OpenAI) assistance. Task: separate calibration metrics, bootstrap inference and margin-method comparisons into a reusable module. The project author must verify the origin of the original analysis logic.
 import numpy as np
 import pandas as pd
 
